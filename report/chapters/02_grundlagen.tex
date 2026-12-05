@@ -1,0 +1,29 @@
+% -------------------------------------------------------------------
+\section{Grundlagen: Ladezustand und Alterungszustand}
+\label{sec:grundlagen}
+% -------------------------------------------------------------------
+\subsection{Ladezustand (SoC)}
+Der Ladezustand (State of Charge, SoC) beschreibt die in der Batterie enthaltene Ladung bezogen auf ihre aktuelle Kapazität $C_\mathrm{akt}$ \cite{Woerner2026_Manuskript}. Bei bekanntem Anfangswert folgt er aus der Integration des Batteriestroms $I$ (Coulomb-Counting, Ladestrom positiv):
+\begin{equation}
+    \mathrm{SoC}(t) = \mathrm{SoC}(t_0) + \frac{1}{C_\mathrm{akt}} \int_{t_0}^{t} I(\tau)\,\mathrm{d}\tau \cdot \SI{100}{\percent}.
+    \label{eq:coulomb}
+\end{equation}
+Coulomb-Counting driftet durch Messfehler des Stroms und durch eine falsch angenommene Kapazität. BMS korrigieren den SoC deshalb zusätzlich über die Ruhespannung (Open Circuit Voltage, OCV), die bei Lithium-Ionen-Zellen eindeutig vom SoC abhängt. Unter Last weicht die Klemmenspannung um die Überspannung $\eta = U - U_\mathrm{OCV}(\mathrm{SoC})$ von der OCV ab.
+
+\subsection{Alterungszustand (SoH)}
+Der Alterungszustand (State of Health, SoH) wird meist kapazitätsbezogen definiert, als Verhältnis von aktueller Kapazität zur Kapazität bei Lebensbeginn \cite{Ndiaye2024}:
+\begin{equation}
+    \mathrm{SoH}_C = \frac{C_\mathrm{akt}}{C_\mathrm{nenn}} \cdot \SI{100}{\percent}.
+    \label{eq:soh}
+\end{equation}
+Als Lebensende einer Fahrzeugbatterie gelten üblicherweise \SIrange{70}{80}{\percent} SoH \cite{Ndiaye2024, Wassiliadis2022}. Ergänzend beschreibt der Innenwiderstand $R_\mathrm{i}$ die Leistungsfähigkeit (leistungsbezogener SoH). Er steigt mit der Alterung, hängt aber stark von Temperatur und SoC ab.
+
+Aus einem Ladevorgang lässt sich die aktuelle Kapazität schätzen, indem die geladene Ladungsmenge $Q_\mathrm{L}$ auf den SoC-Hub $\Delta\mathrm{SoC}$ bezogen wird:
+\begin{equation}
+    C_{\Delta} = \frac{Q_\mathrm{L}}{\Delta\mathrm{SoC}} \cdot \SI{100}{\percent}, \qquad Q_\mathrm{L} = \int I\,\mathrm{d}t.
+    \label{eq:kapazitaet}
+\end{equation}
+Die Schätzung ist nur so gut wie der SoC, auf den sie sich bezieht. Ihre Unsicherheit wächst mit kleinerem $\Delta\mathrm{SoC}$.
+
+\subsection{Alterungsrelevante Einflussgrößen beim Laden}
+Die kalendarische Alterung nimmt mit hohem mittleren SoC und hoher Temperatur zu. Die zyklische Alterung wächst mit dem Ladungsdurchsatz (äquivalente Vollzyklen) und mit hohen Laderaten. Ndiaye et~al.\ zeigen für die Zellen des Renault Zoe, dass bei gleichem Fahrprofil vor allem der mittlere SoC die Alterung bestimmt. Seltener zu laden (alle vier Tage statt täglich) verlängert dort die Zeit bis \SI{80}{\percent} SoH um \SI{36}{\percent} \cite{Ndiaye2024}.

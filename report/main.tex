@@ -1,0 +1,140 @@
+\documentclass[a4paper,12pt]{article}
+
+% Sprache und Schrift
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[ngerman]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+
+% Grafik, Tabellen, Diagramme
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{float}
+\usepackage{subcaption}
+\usepackage[format=hang]{caption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{makecell}
+\usepackage{ragged2e}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric}
+
+% Mathematik und Einheiten
+\usepackage{amsmath, amsfonts, amssymb}
+\usepackage{siunitx}
+\sisetup{locale = DE}
+\usepackage{textcomp}
+
+% Seitenlayout
+\usepackage{geometry}
+\geometry{a4paper, left=2.5cm, right=2.5cm, top=2.5cm, bottom=2.5cm}
+
+% Code
+\usepackage{listings}
+\usepackage{xcolor}
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\lstset{frame=tb, language=Python, basicstyle={\small\ttfamily},
+  keywordstyle=\color{blue}, commentstyle=\color{dkgreen},
+  stringstyle=\color{mauve}, breaklines=true, tabsize=3,
+  literate={ä}{{\"a}}1 {ö}{{\"o}}1 {ü}{{\"u}}1 {ß}{{\ss}}1
+}
+
+% Symbolverzeichnis
+\usepackage[german, intoc]{nomencl}
+\makenomenclature
+\newcommand{\nomunit}[1]{\renewcommand{\nomentryend}{\hspace*{\fill}#1}}
+
+% Hyperlinks (zuletzt laden)
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue
+}
+
+\begin{document}
+
+% -------------------------------------------------------------------
+% TITELBLATT
+% -------------------------------------------------------------------
+\begin{titlepage}
+    \begin{flushright}
+        \IfFileExists{figures/logo_hochschule_esslingen.png}{%
+            \includegraphics[width=0.3\textwidth]{logo_hochschule_esslingen.png}%
+        }{}
+    \end{flushright}
+    \vspace{0.5cm}
+    \hrule height 1pt
+    \vspace{2cm}
+    \centering
+    {\huge\bfseries Seminararbeit \par}
+    \vspace{0.5cm}
+    {\huge Batteriesicherheit \& Management \par}
+    \vspace{1cm}
+    {\Large Teilaufgabe I(c): Ermittlung charakteristischer Kenngrößen (SoC, SoH) aus den Messdaten der Ladevorgänge und deren Bewertung \par}
+    \vspace{2cm}
+    {\large Studiengang: Intelligente und Nachhaltige Fahrzeugtechnologien M.Eng. \par}
+    {\large Hochschulföderation SüdWest (HfSW) \par}
+    \vfill
+    {\Large \textbf{Autor:} Noah Massanetz \par}
+    {\Large \textbf{Prüfer:} Prof. Dr. Ralf Wörner \par}
+    \vspace{1cm}
+    {\large Datum: \today \par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\input{chapters/01_einleitung}
+\input{chapters/02_grundlagen}
+\input{chapters/03_datenbasis}
+\input{chapters/04_strategie}
+\input{chapters/05_exemplarische_auswertung}
+\input{chapters/06_gesamtauswertung}
+\input{chapters/07_bewertung}
+
+\appendix
+\input{chapters/a_anhang}
+
+% -------------------------------------------------------------------
+% LITERATURVERZEICHNIS
+% -------------------------------------------------------------------
+\newpage
+
+\section*{Hinweis zur Nutzung KI-gestützter Werkzeuge}
+Im Rahmen der Ausarbeitung wurden KI-gestützte Werkzeuge zur sprachlichen Überarbeitung, Strukturierung einzelner Abschnitte, Unterstützung bei der Formulierung technischer Zusammenhänge sowie zur Erstellung des Auswerteprogramms verwendet. Die fachliche Prüfung, Auswahl der Inhalte, sowie die finale Verantwortung für die Arbeit liegt vollständig bei dem Autor der Arbeit.
+
+\begin{thebibliography}{99}
+
+\bibitem{Woerner2026_Manuskript}
+R.~Wörner: \emph{Batteriesicherheit \& Management}.
+Vorlesungsmanuskript, Hochschulföderation SüdWest (HfSW) / Hochschule Esslingen, Version 05, WS 2026/27.
+
+\bibitem{Woerner2026_Seminar}
+R.~Wörner: \emph{HfSW-Seminar Batteriesicherheit \& Management -- Planung und Ziele}.
+Seminarunterlagen, Version 01, Stand 26.11.2026.
+
+\bibitem{Ndiaye2024}
+A.~Ndiaye, R.~German, A.~Bouscayrol, M.~Gaetani-Liseo, P.~Venet, E.~Castex:
+Impact of the User Charging Practice on the Battery Aging in an Electric Vehicle.
+\emph{IEEE Transactions on Vehicular Technology}, 73(4), S.~4578--4588, 2024.
+DOI: 10.1109/TVT.2024.3356116.
+
+\bibitem{Wassiliadis2022}
+N.~Wassiliadis, M.~Steinsträter, M.~Schreiber et al.:
+Quantifying the state of the art of electric powertrains in battery electric vehicles: Range, efficiency, and lifetime from component to system level of the Volkswagen ID.3.
+\emph{eTransportation}, 12, 100167, 2022.
+
+\bibitem{Signalkatalog}
+Signalkatalog der Telematik-Messdaten \emph{Zoe\_244\_246\_365\_signalkatalog.csv}, bereitgestellt mit den Seminardaten, 2026.
+
+\end{thebibliography}
+
+\end{document}

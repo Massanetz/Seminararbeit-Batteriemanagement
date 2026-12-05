@@ -1,0 +1,53 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "charging-analysis"
+version = "0.1.0"
+description = "SoC and SoH evaluation of the charging recordings of a Renault Zoe (HfSW seminar, task I c)"
+requires-python = ">=3.10"
+dependencies = [
+    "matplotlib==3.10.9",
+    "numpy==2.2.6",
+    "pandas==2.3.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy==2.4.1",
+    "pandas-stubs==2.3.3.260113",
+    "pip-audit==2.10.1",
+    "pytest==9.2.0",
+    "ruff==0.17.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "PL", "RUF"]
+ignore = [
+    "PLR2004", # magic numbers are named where they carry meaning; table tests use literals
+    "RUF001",  # German text in figure labels contains en dashes and degree signs
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["PLR0913"] # synthetic data builders take one keyword per varied quantity
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["matplotlib.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["end_to_end: runs the command line against measurement files"]

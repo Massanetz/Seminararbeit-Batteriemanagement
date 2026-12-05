@@ -1,0 +1,58 @@
+% -------------------------------------------------------------------
+\section{Datenbasis und Datenprüfung}
+\label{sec:datenbasis}
+% -------------------------------------------------------------------
+\subsection{Datenquellen und Signale}
+Tabelle~\ref{tab:datenquellen} fasst die verwendeten Daten zusammen. Die Telematikdaten liegen im Langformat vor: eine Zeile je Messwert mit Zeitstempel, Signalnummer und Wert. Für die Auswertung werden sie in ein Breitformat überführt, also eine Spalte je Signal.
+
+\begin{table}[H]
+    \centering
+    \caption{Verwendete Datenquellen}
+    \label{tab:datenquellen}
+    \small
+    \begin{tabularx}{\textwidth}{lrX}
+        \toprule
+        Ordner & Dateien & Inhalt \\
+        \midrule
+        \texttt{ChargingMode} & 34 & Ladeaufzeichnungen, Abtastung \SI{2}{s}: Spannung $U$ (4820), Strom $I$ (4821), SoC (4840), Batterietemperatur $T_\mathrm{Batt}$ (4810), Ladestatus (4845) \\
+        \texttt{DrivingCycle} & 317 & Fahrtaufzeichnungen mit zusätzlichen BMS-Größen, u.\,a. SoH (4830), Kilometerstand (4055), kumulierte Ladeenergie (4805), Vollzyklenzähler (4908) \\
+        \texttt{Messdaten} & 2 & Zell-Check-up (Basytec) zweier LG-E78-Zellen: Kapazitätstest und Puls-OCV-Messung in \SI{2}{\percent}-Schritten \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Der Ladestatus (Signal 4845) nimmt in den Ladedateien die Werte 0, 1, 2, 4, 8 und 11 an. Laut Signalkatalog \cite{Signalkatalog} bedeuten 1 \emph{Ladeende}, 2 \emph{Ladepause} und 4 \emph{Ladefehler}; der Wert 7 (\emph{Entladen}) tritt nicht auf. Die Codes 0, 8 und 11 sind nicht dokumentiert. Aus ihrer festen Reihenfolge in jedem Ladevorgang (0\,$\rightarrow$\,11\,$\rightarrow$\,2\,$\rightarrow$\,8\,$\rightarrow$\,1) werden sie als \emph{Ruhe}, \emph{aktives Laden} und \emph{Initialisierung} gedeutet.
+
+\subsection{Batteriekonfiguration und Bezugskapazität}
+\label{sec:batteriekonfiguration}
+Laut Seminarunterlagen besitzt das Fahrzeug eine Batterie mit \SI{41}{kWh} nutzbarer Energie und \SIrange{240}{403}{V} \cite{Woerner2026_Seminar}. Diese Variante besteht aus 96s2p-verschalteten Zellen mit \SI{63}{Ah}, also \SI{126}{Ah} \cite{Ndiaye2024}. Die Messdaten widersprechen dem: Ein Ladevorgang von \SI{4,9}{\percent} auf \SI{100}{\percent} SoC führt \SI{137}{Ah} bzw.\ \SI{50}{kWh} zu (Abschnitt~\ref{sec:exemplarisch}). Das entspräche rund \SI{144}{Ah} je \SI{100}{\percent} SoC und damit mehr als der Nennkapazität der 41-kWh-Batterie.
+
+Die Werte passen dagegen zu einer 96s2p-Batterie aus LG-E78-Zellen mit \SI{78}{Ah} Nennkapazität ($C_\mathrm{nenn} = \SI{156}{Ah}$), wie sie in der 52-kWh-Variante verwendet wird. Dafür sprechen auch die beigefügten Zellmessdaten (LG E78, gemessene Kapazität \SI{77,4}{Ah}) und die maximale Packspannung von \SI{400,4}{V}, also \SI{4,17}{V} je Zelle bei 96 Zellen in Reihe. Dieselbe Zelle verwendet z.\,B.\ der VW ID.3 in 2p-Verschaltung \cite{Wassiliadis2022}. Als Bezugskapazität für den SoH wird daher $C_\mathrm{nenn} = \SI{156}{Ah}$ verwendet. \emph{Diese Annahme ist mit dem Betreuer abzustimmen.}
+
+\subsection{Prüfung der Trennung von Lade- und Fahrvorgängen}
+\label{sec:trennung}
+Der Ordner \texttt{ChargingMode} soll ausschließlich Ladevorgänge enthalten. Das wurde in drei Schritten geprüft:
+\begin{enumerate}
+    \item \textbf{Inhalt jeder Ladedatei:} kein Ladestatus \emph{Entladen}, kein Entladestrom über \SI{15}{A} (Nebenverbraucher wie Klimatisierung ziehen bei eingestecktem Fahrzeug einige Ampere), kein SoC-Abfall über \SI{0,5}{\%}-Punkte.
+    \item \textbf{Schnittgrenzen:} Beginnt jede Ladedatei am Ende einer Fahrdatei, und überlappen sich Dateien zeitlich?
+    \item \textbf{Vollständigkeit:} Steigt der SoC zwischen zwei Dateien um mehr als \SI{2}{\%}-Punkte, ohne dass eine Ladedatei dazwischen liegt, wurde eine Ladung nicht oder nur teilweise aufgezeichnet.
+\end{enumerate}
+
+Alle 34 Ladedateien erfüllen die Inhaltskriterien (Tabelle~\ref{tab:trennung_inhalt} im Anhang). Der größte Entladestrom beträgt \SI{-8,3}{A} und tritt nur kurzzeitig auf, der SoC fällt nie um mehr als \SI{0,4}{\%}-Punkte. Jede Ladedatei beginnt sekundengenau am Ende einer Fahrdatei, Überlappungen gibt es nicht (Tabelle~\ref{tab:trennung_zeitachse}). Die Trennung ist somit sauber.
+
+Die Ladedaten sind jedoch \emph{unvollständig}. Abbildung~\ref{fig:zeitachse} zeigt 27 SoC-Anstiege zwischen Fahrten ohne zugehörige Ladedatei; darunter sind auch kurze, schnelle Ladungen (z.\,B.\ \SI{40}{\percent} auf \SI{67}{\percent} in \SI{24}{min}), vermutlich DC-Schnellladungen. Vier Ladedateien (009, 010, 014, 015) brechen ab, bevor die Ladung endet. Drei weitere (006, 017, 032) enden kurz vor Vollladung ohne Ladeende-Status. Die 34 Ladedateien bilden also nur etwa die Hälfte der rund 65 Ladungen im Messzeitraum ab. Für Aussagen zum Ladeverhalten (Häufigkeit, Ladeart) wird deshalb zusätzlich die Zeitachse der Fahrdaten herangezogen.
+
+\begin{table}[H]
+    \centering
+    \caption{Ergebnis der Prüfung der Zeitachse}
+    \label{tab:trennung_zeitachse}
+    \small
+    \input{tables/trennung_zeitachse}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{zeitachse_soc}
+    \caption{SoC zu Beginn und Ende aller Aufzeichnungen im Messzeitraum. Gestrichelt: SoC-Anstiege ohne bzw.\ nach abgeschnittener Ladeaufzeichnung.}
+    \label{fig:zeitachse}
+\end{figure}

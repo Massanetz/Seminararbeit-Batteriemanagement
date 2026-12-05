@@ -1,0 +1,62 @@
+% -------------------------------------------------------------------
+\section{Exemplarische Auswertung: Ladevorgang 011}
+\label{sec:exemplarisch}
+% -------------------------------------------------------------------
+Als Beispiel dient Ladevorgang 011 vom 30.06.2026. Er hat den größten SoC-Hub aller Aufzeichnungen (\SI{4,9}{\percent} auf \SI{100}{\percent}), ist vollständig aufgezeichnet und endet mit dem Status \emph{Ladeende}. Damit deckt er nahezu den gesamten SoC-Bereich ab und eignet sich am besten, um Kapazität und SoC-Verhalten zu beurteilen. Tabelle~\ref{tab:kenngroessen_011} fasst die Kenngrößen zusammen.
+
+\begin{table}[H]
+    \centering
+    \caption{Kenngrößen des Ladevorgangs 011 ($C_\mathrm{nenn} = \SI{156}{Ah}$, 96s2p)}
+    \label{tab:kenngroessen_011}
+    \small
+    \input{tables/ladung_011_kenngroessen}
+\end{table}
+
+\subsection{Verlauf und Ladephasen}
+Abbildung~\ref{fig:verlauf_011} zeigt den zeitlichen Verlauf. Nach einer kurzen Vorbereitungsphase (Ladestatus 11 und 2, Strom ca.\ \SI{1}{A}) springt der Strom innerhalb von \SI{2}{s} auf \SI{38}{A}. In der CP-Phase lädt das Fahrzeug mit im Mittel \SI{10,7}{kW} (maximal \SI{13,7}{kW}) batterieseitig, das entspricht höchstens \SI{0,25}{C}. Die Stromstufen nach etwa \SI{1}{h} und \SI{2,5}{h} sind Leistungsänderungen der Ladeinfrastruktur bzw.\ des Ladegeräts. Innerhalb jeder Stufe fällt der Strom mit steigender Spannung leicht ab, wie es bei konstanter Leistung zu erwarten ist.
+
+Nach \SI{3,6}{h} erreicht die Packspannung die Ladeschlussspannung von rund \SI{400}{V} (\SI{4,17}{V} je Zelle). Das BMS zeigt zu diesem Zeitpunkt bereits \SI{95,1}{\percent} SoC an. In der anschließenden CV-Phase senkt das Ladegerät den Strom stufenweise von \SI{12}{A} auf \SI{5}{A}. Diese Phase dauert \SI{1,1}{h} (\SI{23}{\percent} der Ladezeit), bringt aber nur \SI{8,6}{\percent} der Ladung ein.
+
+Die Batterietemperatur liegt zu Beginn nach der vorangegangenen Fahrt bei \SI{36,4}{\celsius}. Innerhalb der ersten Stunde sinkt sie auf \SI{26}{\celsius}, steigt zwischenzeitlich wieder auf \SI{31,8}{\celsius} und fällt dann erneut. Der Verlauf deutet auf eine aktive, geregelte Temperierung während des Ladens hin. Die Batterie bleibt durchgehend in einem für die Alterung günstigen Bereich unter \SI{40}{\celsius}.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\textwidth]{ladung_011_verlauf}
+    \caption{Verlauf von Strom, Spannung, SoC und Batterietemperatur des Ladevorgangs 011 (grau hinterlegt: CV-Phase)}
+    \label{fig:verlauf_011}
+\end{figure}
+
+\subsection{Bewertung des Ladezustands}
+Abbildung~\ref{fig:soc_011} trägt den BMS-SoC über der geladenen Ladungsmenge auf. Ein rein ladungsbasierter SoC wäre eine Gerade (gestrichelt: Coulomb-Counting mit der Kapazität dieses Ladevorgangs, Endpunkte deckungsgleich). Bis etwa \SI{20}{\percent} SoC stimmen beide überein. Darüber läuft der BMS-SoC dem Coulomb-Counting voraus, maximal um \SI{3,5}{\%}-Punkte bei \SI{87}{\percent} SoC. In der CV-Phase steigt der BMS-SoC dann nur noch um \SI{4,8}{\%}-Punkte, obwohl \SI{8,6}{\percent} der Ladung zugeführt werden. Der BMS-SoC ist am oberen Ende also gestaucht: Seine Steigung im mittleren Bereich entspricht nur rund \SI{136}{Ah} je \SI{100}{\percent}, die Vollladung erfordert aber \SI{144}{Ah}.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\textwidth]{ladung_011_soc_linearitaet}
+    \caption{BMS-SoC über der geladenen Ladungsmenge im Vergleich zum Coulomb-Counting (oben) und Differenz beider (unten)}
+    \label{fig:soc_011}
+\end{figure}
+
+Abbildung~\ref{fig:spannung_soc_011} prüft, welche SoC-Skala elektrochemisch stimmt. Die mittlere Zellspannung beim Laden verläuft parallel zur OCV-Kennlinie der Referenzzelle; auch der charakteristische Knick bei etwa \SIrange{58}{60}{\percent} SoC ist wiederzuerkennen. Die Referenzzelle bildet die Fahrzeugzellen also gut ab.
+
+Bezieht man die Überspannung auf den Zellstrom, ergibt sich über dem Coulomb-SoC ein scheinbarer Zellwiderstand von nahezu konstant \SIrange{3}{4}{m\ohm}. Über dem BMS-SoC fällt er oberhalb von \SI{60}{\percent} auf \SI{1}{m\ohm}. Das ist physikalisch unplausibel, zumal die Batterie in diesem Abschnitt kälter wird und der Widerstand eher steigen müsste. Der Coulomb-SoC passt demnach besser zum elektrochemischen Zustand der Zellen. Der BMS-SoC ist eher ein für die Anzeige skalierter Nutz-SoC, der kurz vor Vollladung bereits hohe Werte zeigt.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\textwidth]{ladung_011_spannung_soc}
+    \caption{Mittlere Zellspannung in der CP-Phase über dem BMS-SoC bzw.\ dem Coulomb-SoC im Vergleich zur OCV der Referenzzelle (oben) und daraus abgeleiteter scheinbarer Zellwiderstand (unten)}
+    \label{fig:spannung_soc_011}
+\end{figure}
+
+\subsection{Bewertung des Alterungszustands}
+Die Hub-Methode ergibt eine Kapazität von $C_{\Delta} = \SI{144,3}{Ah}$, also $\mathrm{SoH}_C = \SI{92,5}{\percent}$ bezogen auf \SI{156}{Ah}. Der BMS-SoH der vorangehenden Fahrt beträgt \SI{93,46}{\percent}; beide Werte liegen nur \SI{1}{\%}-Punkt auseinander. Bezogen auf die gemessene Kapazität der Referenzzelle ($2 \cdot \SI{77,4}{Ah} = \SI{154,8}{Ah}$) ergeben sich \SI{93,2}{\percent}. Bei rund \num{90000}\,km ist das ein für das Fahrzeugalter plausibler Wert, der weit über der üblichen Lebensende-Grenze von \SI{70}{\percent} bis \SI{80}{\percent} liegt \cite{Ndiaye2024}.
+
+Die Steigungsmethode liefert mit $C_\mathrm{S} = \SI{136,2}{Ah}$ (\SI{87,3}{\percent}) einen deutlich kleineren Wert. Ursache ist die oben gezeigte Stauchung des BMS-SoC: Im Fenster \SIrange{20}{80}{\percent} ist die SoC-Steigung je Ah größer als im Mittel über den gesamten Ladevorgang. $C_\mathrm{S}$ ist daher keine absolute Kapazität, aber ein reproduzierbares Maß für Teilladungen. Für die Gesamtauswertung wird es über die vollständigen Ladevorgänge auf $C_{\Delta}$ kalibriert.
+
+Der \SI{2}{s}-Sprungwiderstand zu Ladebeginn beträgt \SI{50,8}{m\ohm} für das Pack bzw.\ \SI{1,06}{m\ohm} je Zelle (bei \SI{36}{\celsius} und \SI{5}{\percent} SoC). Er dient als Ausgangswert für den Vergleich der Ladevorgänge untereinander, wobei Temperatur und SoC beim Sprung berücksichtigt werden müssen.
+
+\subsection{Zwischenfazit}
+\begin{itemize}
+    \item Der Ladevorgang verläuft schonend: maximal \SI{0,25}{C}, Temperatur \SIrange{26}{36}{\celsius}, klassisches CP-CV-Profil.
+    \item Die kapazitätsbasierte SoH-Schätzung aus einem vollständigen Ladevorgang (\SI{92,5}{\percent}) bestätigt den BMS-SoH (\SI{93,5}{\percent}) innerhalb von \SI{1}{\%}-Punkt.
+    \item Der BMS-SoC ist nicht rein ladungsbasiert und läuft oberhalb von \SI{20}{\percent} dem Coulomb-Counting um bis zu \SI{3,5}{\%}-Punkte voraus. Kapazitätsschätzungen aus Teilladungen hängen deshalb vom SoC-Fenster ab und müssen einheitlich ausgewertet werden.
+\end{itemize}

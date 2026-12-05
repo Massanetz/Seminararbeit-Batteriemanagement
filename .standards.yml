@@ -1,0 +1,7 @@
+# Project standards declaration. See %USERPROFILE%\.standards\README.md.
+profile: service        # a command line process: transport (cli) -> service -> repositories
+language: python
+ui: none
+exceptions:
+  - rule: ARC-009
+    reason: short-lived command line run, not a long-running process; the version is part of every run event

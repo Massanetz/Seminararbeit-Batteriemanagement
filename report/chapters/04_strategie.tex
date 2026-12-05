@@ -1,0 +1,52 @@
+% -------------------------------------------------------------------
+\section{Auswertestrategie}
+\label{sec:strategie}
+% -------------------------------------------------------------------
+Die Auswertung ist in vier aufeinander aufbauende Stufen gegliedert (Abbildung~\ref{fig:strategie}). Jede Stufe nutzt nur die Ergebnisse der vorherigen. So lässt sich die Methodik zuerst an einem Ladevorgang prüfen und dann unverändert auf alle Ladevorgänge anwenden.
+
+\begin{figure}[H]
+    \centering
+    \small
+    \begin{tikzpicture}[
+        node distance=4mm,
+        stufe/.style={draw, rounded corners=2pt, fill=gray!8, text width=0.9\textwidth, inner sep=5pt, align=left},
+        pfeil/.style={-{Stealth[length=2.5mm]}, thick, gray!70!black}
+    ]
+        \node[stufe] (s0) {\textbf{Stufe 0 -- Datenaufbereitung und -prüfung:} Lang- in Breitformat, Abtastlücken, Prüfung der Trennung Laden/Fahren, Vollständigkeit, Bezugsgrößen der Batterie};
+        \node[stufe, below=of s0] (s1) {\textbf{Stufe 1 -- Einzelvorgang (exemplarisch):} Ladephasen (Vorbereitung, CP, CV), Kenngrößen ($Q_\mathrm{L}$, $E_\mathrm{L}$, $\bar P_\mathrm{L}$, C-Rate, $T_\mathrm{Batt}$), SoC-Plausibilisierung (Coulomb-Counting, OCV-Referenz), SoH aus Kapazität ($C_{\Delta}$, $C_\mathrm{S}$) und Sprungwiderstand $R_\mathrm{2s}$, Abgleich mit dem BMS-SoH};
+        \node[stufe, below=of s1] (s2) {\textbf{Stufe 2 -- Alle Ladevorgänge:} Kenngrößentabelle, Klassen nach Ladeleistung, Verteilung von Start-/End-SoC und Standzeit bei hohem SoC, Streuung der SoH-Schätzung und Einfluss von $\Delta\mathrm{SoC}$, $T_\mathrm{Batt}$ und Ladeleistung, Gegenprobe mit BMS-Energiezähler};
+        \node[stufe, below=of s2] (s3) {\textbf{Stufe 3 -- Bewertung:} Güte der BMS-Werte (SoC, SoH), alterungsrelevantes Ladeverhalten, Grenzen der Datenbasis, Empfehlungen für das Batteriemanagement};
+        \draw[pfeil] (s0) -- (s1);
+        \draw[pfeil] (s1) -- (s2);
+        \draw[pfeil] (s2) -- (s3);
+    \end{tikzpicture}
+    \caption{Vierstufige Auswertestrategie}
+    \label{fig:strategie}
+\end{figure}
+
+\paragraph{Kenngrößen eines Ladevorgangs.} Ladungsmenge und Energie werden mit der Trapezregel über die Strom- bzw.\ Leistungsabtastwerte integriert. Die Leistung ist das Produkt aus Strom und zeitlich interpolierter Spannung. Die Ladephasen werden aus dem Strom- und Spannungsverlauf erkannt:
+\begin{itemize}
+    \item \emph{aktives Laden}, solange $I > \SI{3}{A}$;
+    \item \emph{CV-Phase} ab Erreichen der Ladeschlussspannung, d.\,h.\ $U \geq U_\mathrm{max} - \SI{1,5}{V}$ mit $U_\mathrm{max} \geq 96 \cdot \SI{4,15}{V}$;
+    \item davor die \emph{Konstantleistungsphase} (CP) des AC-Ladegeräts.
+\end{itemize}
+
+\paragraph{SoC-Plausibilisierung.} Der BMS-SoC wird auf zwei unabhängigen Wegen geprüft:
+\begin{enumerate}
+    \item Vergleich mit dem Coulomb-Counting nach Gl.~\eqref{eq:coulomb}. Weicht der BMS-SoC im Verlauf systematisch ab, ist er nicht rein ladungsbasiert.
+    \item Vergleich der mittleren Zellspannung $U/96$ mit der OCV-Kennlinie der Referenzzelle aus dem Zell-Check-up. Die Differenz bezogen auf den Zellstrom $I/2$ ergibt einen scheinbaren Zellwiderstand. Er muss über dem SoC physikalisch plausibel verlaufen, wenn die SoC-Skala stimmt.
+\end{enumerate}
+
+\paragraph{SoH-Schätzung.} Die Kapazität wird mit zwei Methoden geschätzt:
+\begin{itemize}
+    \item \emph{Hub-Methode} $C_{\Delta}$ nach Gl.~\eqref{eq:kapazitaet} über den gesamten Ladevorgang;
+    \item \emph{Steigungsmethode} $C_\mathrm{S}$ als Steigung der Regressionsgeraden $Q(\mathrm{SoC})$ im Fenster \SIrange{20}{80}{\percent} SoC.
+\end{itemize}
+Die Steigungsmethode ist auch auf Teilladungen anwendbar und unabhängig vom Verhalten des BMS-SoC nahe \SI{100}{\percent}. Sie setzt aber voraus, dass der BMS-SoC im Fenster proportional zur Ladung verläuft. Die SoH-Werte nach Gl.~\eqref{eq:soh} werden mit dem BMS-SoH der unmittelbar vorangehenden Fahrt verglichen.
+
+Ergänzend wird aus dem Stromsprung zu Ladebeginn (ca.\ \SI{1}{A} auf den Ladestrom innerhalb eines Abtastschritts) ein \SI{2}{s}-Sprungwiderstand berechnet:
+\begin{equation}
+    R_\mathrm{2s} = \frac{\Delta U}{\Delta I}, \qquad R_\mathrm{2s,Z} = R_\mathrm{2s} \cdot \frac{n_\mathrm{p}}{n_\mathrm{s}} = R_\mathrm{2s} \cdot \frac{2}{96}.
+\end{equation}
+
+\paragraph{Umsetzung.} Die Auswertung ist als Python-Paket \texttt{charging\_analysis} umgesetzt. Der Aufruf \texttt{.\textbackslash tasks.ps1 analyze} erzeugt alle Abbildungen und Tabellen dieses Berichts direkt aus den Rohdaten. Die Berechnungsfunktionen sind durch Unit-Tests mit synthetischen Ladevorgängen bekannter Kenngrößen abgesichert.

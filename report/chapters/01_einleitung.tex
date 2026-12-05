@@ -1,0 +1,13 @@
+% -------------------------------------------------------------------
+\section{Einleitung und Aufgabenstellung}
+% -------------------------------------------------------------------
+Das Seminar \emph{Batteriesicherheit \& Management} bewertet das Verhalten der Traktionsbatterie eines batterieelektrischen Fahrzeugs (BEV) im realen Betrieb \cite{Woerner2026_Seminar}. Grundlage sind Telematik-Messdaten eines Renault Zoe aus dem Zeitraum Juni bis August 2026. In diesem Zeitraum steigt der Kilometerstand von rund \num{89770} auf \num{96060}\,km.
+
+Diese Arbeit behandelt Teilaufgabe I(c): die \emph{Ermittlung charakteristischer Kenngrößen (SoC, SoH) aus Messdaten aller Ladevorgänge inklusive deren Bewertung}. Im Mittelpunkt stehen drei Fragen:
+\begin{enumerate}
+    \item Wie verlaufen die Ladevorgänge und welche Kenngrößen beschreiben sie (Ladungsmenge, Energie, Leistung, Temperatur, Ladephasen)?
+    \item Wie plausibel ist der vom Batteriemanagementsystem (BMS) ausgegebene Ladezustand (SoC)?
+    \item Welcher Alterungszustand (SoH) lässt sich aus den Ladevorgängen ableiten, und wie passt er zum SoH-Wert des BMS?
+\end{enumerate}
+
+Die Auswertung erfolgt zunächst exemplarisch an einem Ladevorgang. Die Methodik ist so aufgebaut, dass sie anschließend unverändert auf alle Ladevorgänge angewendet und deren Unterschiede analysiert werden können (Abschnitt~\ref{sec:gesamtauswertung}).
