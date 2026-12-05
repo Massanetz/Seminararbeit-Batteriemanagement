@@ -28,7 +28,7 @@ Ein anderer Ort wird mit `--data-root <Pfad>` angegeben.
 
 ```powershell
 .\tasks.ps1 setup     # .venv anlegen, gepinnte Abhängigkeiten installieren
-.\tasks.ps1 analyze   # Trennungsprüfung + exemplarischer Ladevorgang 011 -> Abbildungen, Tabellen, CSV
+.\tasks.ps1 analyze   # Trennungsprüfung, Ladevorgang 011, Vergleich aller Ladevorgänge -> Abbildungen, Tabellen, CSV
 .\tasks.ps1 report    # report/main.pdf bauen (MiKTeX/latexmk)
 .\tasks.ps1 check     # Lint, Typprüfung, Tests, End-to-End-Tests, Schwachstellen-Scan
 ```
@@ -39,6 +39,7 @@ Einzelne Befehle:
 .venv\Scripts\python -m charging_analysis separation     # Prüfung ChargingMode vs. DrivingCycle
 .venv\Scripts\python -m charging_analysis session 000    # einen Ladevorgang auswerten
 .venv\Scripts\python -m charging_analysis --nominal-capacity 156 session 011
+.venv\Scripts\python -m charging_analysis comparison --reference-session 011  # alle Ladevorgänge vergleichen
 ```
 
 Jeder Lauf schreibt genau ein JSON-Ereignis (Befehl, Ergebnis, Dauer, Fehler) nach stderr.
@@ -47,7 +48,8 @@ Jeder Lauf schreibt genau ein JSON-Ereignis (Befehl, Ergebnis, Dauer, Fehler) na
 
 `cli` (liest Argumente, verdrahtet die Komponenten) → `analysis_service` (Ablauf) →
 `measurement_repository` (liest Rohdaten) / `result_repository` (schreibt Ergebnisse).
-Die Berechnungen sind reine Funktionen in `metrics`, `separation` und `reference_cell`;
+Die Berechnungen sind reine Funktionen in `metrics` (ein Ladevorgang), `session_comparison`
+(Vergleich aller Ladevorgänge: Kennlinienmethode, Trends, Arrhenius), `separation` und `reference_cell`;
 `figures` und `tables` erzeugen Abbildungen und LaTeX-Tabellen.
 
 ## Annahmen und offene Punkte

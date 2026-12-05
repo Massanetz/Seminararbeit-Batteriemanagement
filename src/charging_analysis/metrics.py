@@ -30,11 +30,17 @@ ACTIVE_CHARGING_CURRENT_AMPERES = 3.0
 # The charger holds the pack at about 4.17 V per cell in the constant voltage phase.
 CONSTANT_VOLTAGE_MINIMUM_CELL_VOLTS = 4.15
 CONSTANT_VOLTAGE_TOLERANCE_VOLTS = 1.5
-# A current step is only usable for a resistance estimate when both samples
-# lie close together; otherwise relaxation dominates the voltage difference.
-MAXIMUM_STEP_SAMPLE_DISTANCE_SECONDS = 6.0
-STEP_PLATEAU_FRACTION = 0.8
-STEP_PLATEAU_SAMPLES = 10
+# Voltage and current are not sampled synchronously: in the first sample after
+# the current step the voltage has often not responded yet. The step response
+# is therefore read a fixed delay after the step.
+STEP_RESPONSE_DELAY_SECONDS = 2.0
+# Samples further away from the step or from the response time would add
+# relaxation to the voltage difference.
+MAXIMUM_STEP_SAMPLE_OFFSET_SECONDS = 3.0
+# Some sessions start with a current spike that collapses again; only a step
+# after which the current stays active counts as charge start.
+SUSTAINED_STEP_SAMPLES = 10
+PEAK_POWER_PERCENTILE = 95.0
 # The BMS SoC is compressed near 100 % (constant voltage phase), so a slope
 # estimate uses a window in which SoC and charge are nearly proportional.
 SLOPE_WINDOW_LOWER_PERCENT = 20.0
@@ -69,8 +75,10 @@ def compute_session_metrics(
         charge_ampere_hours=charge,
         energy_kilowatt_hours=energy,
         mean_charging_power_kilowatts=mean_active_charging_power_kilowatts(signals),
+        peak_charging_power_kilowatts=peak_charging_power_kilowatts(signals),
         maximum_current_amperes=float(current.max()),
         maximum_c_rate_per_hour=float(current.max()) / battery.nominal_capacity_ampere_hours,
+        start_temperature_celsius=float(temperature.iloc[0]),
         minimum_temperature_celsius=float(temperature.min()),
         maximum_temperature_celsius=float(temperature.max()),
         maximum_voltage_volts=float(signals[VOLTAGE].max()),
@@ -140,12 +148,25 @@ def integrate_energy_kilowatt_hours(signals: pd.DataFrame) -> float:
     return float(energy_watt_seconds) / SECONDS_PER_HOUR / WATTS_PER_KILOWATT
 
 
-def mean_active_charging_power_kilowatts(signals: pd.DataFrame) -> float:
+def active_charging_power_watts(signals: pd.DataFrame) -> pd.Series:
     power = charging_power_watts(signals)
-    is_active = signals[CURRENT].dropna() > ACTIVE_CHARGING_CURRENT_AMPERES
-    if not is_active.any():
+    return power[signals[CURRENT].dropna() > ACTIVE_CHARGING_CURRENT_AMPERES]
+
+
+def mean_active_charging_power_kilowatts(signals: pd.DataFrame) -> float:
+    power = active_charging_power_watts(signals)
+    if power.empty:
         return math.nan
-    return float(power[is_active].mean()) / WATTS_PER_KILOWATT
+    return float(power.mean()) / WATTS_PER_KILOWATT
+
+
+def peak_charging_power_kilowatts(signals: pd.DataFrame) -> float:
+    """95th percentile of the active charging power: the power level the charger
+    delivers, insensitive to single spikes and to reduced-power phases."""
+    power = active_charging_power_watts(signals)
+    if power.empty:
+        return math.nan
+    return float(np.percentile(power.to_numpy(), PEAK_POWER_PERCENTILE)) / WATTS_PER_KILOWATT
 
 
 def extrapolate_to_full_state_of_charge(
@@ -177,6 +198,20 @@ def estimate_capacity_from_slope_ampere_hours(signals: pd.DataFrame) -> float:
         0
     ]
     return float(slope_ampere_hours_per_percent) * PERCENT
+
+
+def charge_over_state_of_charge(signals: pd.DataFrame) -> pd.Series:
+    """Charged ampere-hours as a function of the BMS SoC.
+
+    Indexed by the distinct SoC values in ascending order; the charge is made
+    non-decreasing so that it can be interpolated.
+    """
+    state_of_charge = signals[STATE_OF_CHARGE].dropna()
+    charge = values_at(cumulative_charge_ampere_hours(signals), state_of_charge.index)
+    by_state_of_charge = (
+        pd.Series(charge.to_numpy(), index=state_of_charge.to_numpy()).groupby(level=0).mean()
+    )
+    return by_state_of_charge.cummax().rename("charge_ampere_hours")
 
 
 def state_of_health_percent(capacity_ampere_hours: float, nominal_ampere_hours: float) -> float:
@@ -251,31 +286,42 @@ def constant_voltage_share_of_charge_percent(
 def estimate_step_resistance_ohms(signals: pd.DataFrame) -> float:
     """Pack resistance from the voltage response to the current step at charge start.
 
-    Uses the last sample below the active threshold and the first sample that
-    reaches the current plateau. With two-second sampling this is a 2-s DC
-    resistance (ohmic part plus fast polarisation). NaN when no clean step exists.
+    Compares the last sample before the sustained step with the sample two
+    seconds after it: a 2-s DC resistance (ohmic part plus fast polarisation).
+    NaN when there is no sustained step or no samples close enough to it.
     """
     current = signals[CURRENT].dropna()
-    voltage = signals[VOLTAGE].reindex(current.index)
-    is_active = current > ACTIVE_CHARGING_CURRENT_AMPERES
-    if not is_active.any() or is_active.iloc[0]:
+    voltage = values_at(signals[VOLTAGE].dropna(), current.index)
+    step_position = sustained_step_position(current)
+    if step_position is None:
         return math.nan
-    first_active_position = int(np.argmax(is_active.to_numpy()))
-    plateau_current = float(
-        current.iloc[first_active_position : first_active_position + STEP_PLATEAU_SAMPLES].median()
-    )
-    after_step = current.iloc[first_active_position:]
-    plateau_position = first_active_position + int(
-        np.argmax(after_step.to_numpy() >= STEP_PLATEAU_FRACTION * plateau_current)
-    )
-    before_position = first_active_position - 1
     elapsed_seconds = seconds_since_start(current.index)
-    step_distance_seconds = elapsed_seconds[plateau_position] - elapsed_seconds[before_position]
-    if step_distance_seconds > MAXIMUM_STEP_SAMPLE_DISTANCE_SECONDS:
+    before_position = step_position - 1
+    response_time = elapsed_seconds[step_position] + STEP_RESPONSE_DELAY_SECONDS
+    response_position = int(np.searchsorted(elapsed_seconds, response_time))
+    if response_position >= len(current):
         return math.nan
-    delta_voltage = voltage.iloc[plateau_position] - voltage.iloc[before_position]
-    delta_current = current.iloc[plateau_position] - current.iloc[before_position]
+    before_offset = elapsed_seconds[step_position] - elapsed_seconds[before_position]
+    response_offset = elapsed_seconds[response_position] - elapsed_seconds[step_position]
+    if (
+        before_offset > MAXIMUM_STEP_SAMPLE_OFFSET_SECONDS
+        or response_offset > MAXIMUM_STEP_SAMPLE_OFFSET_SECONDS
+    ):
+        return math.nan
+    delta_voltage = voltage.iloc[response_position] - voltage.iloc[before_position]
+    delta_current = current.iloc[response_position] - current.iloc[before_position]
     return float(delta_voltage / delta_current)
+
+
+def sustained_step_position(current: pd.Series) -> int | None:
+    """Position of the first sample at which the current becomes and stays active,
+    or None when the session never starts charging from an idle state."""
+    is_active = (current > ACTIVE_CHARGING_CURRENT_AMPERES).to_numpy()
+    step_positions = np.flatnonzero(~is_active[:-1] & is_active[1:]) + 1
+    for position in step_positions:
+        if is_active[position : position + SUSTAINED_STEP_SAMPLES].all():
+            return int(position)
+    return None
 
 
 def cell_resistance_from_pack(pack_resistance: float, battery: BatterySpecification) -> float:

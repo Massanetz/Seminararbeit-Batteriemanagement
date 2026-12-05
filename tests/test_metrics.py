@@ -6,6 +6,7 @@ import pytest
 
 from charging_analysis.metrics import (
     cell_resistance_from_pack,
+    charge_over_state_of_charge,
     compute_session_metrics,
     constant_voltage_start_time,
     coulomb_counted_state_of_charge,
@@ -15,6 +16,7 @@ from charging_analysis.metrics import (
     extrapolate_to_full_state_of_charge,
     integrate_charge_ampere_hours,
     integrate_energy_kilowatt_hours,
+    peak_charging_power_kilowatts,
     state_of_health_percent,
 )
 from charging_analysis.model import CURRENT, VOLTAGE, BatterySpecification, ChargingPhase
@@ -72,6 +74,38 @@ def test_slope_capacity_needs_window_coverage() -> None:
 def test_step_resistance_recovers_ohmic_drop() -> None:
     session = constant_current_session(resistance_ohms=0.05)
     assert estimate_step_resistance_ohms(session.signals) == pytest.approx(0.05, rel=0.01)
+
+
+def test_step_resistance_tolerates_lagging_voltage_sample() -> None:
+    session = constant_current_session(resistance_ohms=0.05, idle_samples=5)
+    voltage = session.signals[VOLTAGE].to_numpy().copy()
+    voltage[5] = voltage[4]
+    signals = with_signal(session, VOLTAGE, voltage).signals
+    assert estimate_step_resistance_ohms(signals) == pytest.approx(0.05, rel=0.01)
+
+
+def test_step_resistance_skips_collapsing_current_spike() -> None:
+    session = constant_current_session(resistance_ohms=0.05, idle_samples=20)
+    current = session.signals[CURRENT].to_numpy().copy()
+    voltage = session.signals[VOLTAGE].to_numpy().copy()
+    current[5] = 40.0
+    voltage[5] += 0.05 * 39.0
+    signals = with_signal(with_signal(session, CURRENT, current), VOLTAGE, voltage).signals
+    assert estimate_step_resistance_ohms(signals) == pytest.approx(0.05, rel=0.01)
+
+
+def test_peak_power_ignores_reduced_power_phase() -> None:
+    session = constant_current_session(current_amperes=36.0, idle_samples=0)
+    current = session.signals[CURRENT].to_numpy().copy()
+    current[: len(current) // 3] = 18.0
+    signals = with_signal(session, CURRENT, current).signals.assign(**{VOLTAGE: 400.0})
+    assert peak_charging_power_kilowatts(signals) == pytest.approx(14.4)
+
+
+def test_charge_over_state_of_charge_is_monotonic() -> None:
+    curve = charge_over_state_of_charge(constant_current_session().signals)
+    assert curve.index.is_monotonic_increasing
+    assert curve.is_monotonic_increasing
 
 
 def test_step_resistance_is_nan_without_idle_start() -> None:

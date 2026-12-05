@@ -50,9 +50,9 @@ Bezieht man die Überspannung auf den Zellstrom, ergibt sich über dem Coulomb-S
 \subsection{Bewertung des Alterungszustands}
 Die Hub-Methode ergibt eine Kapazität von $C_{\Delta} = \SI{144,3}{Ah}$, also $\mathrm{SoH}_C = \SI{92,5}{\percent}$ bezogen auf \SI{156}{Ah}. Der BMS-SoH der vorangehenden Fahrt beträgt \SI{93,46}{\percent}; beide Werte liegen nur \SI{1}{\%}-Punkt auseinander. Bezogen auf die gemessene Kapazität der Referenzzelle ($2 \cdot \SI{77,4}{Ah} = \SI{154,8}{Ah}$) ergeben sich \SI{93,2}{\percent}. Bei rund \num{90000}\,km ist das ein für das Fahrzeugalter plausibler Wert, der weit über der üblichen Lebensende-Grenze von \SI{70}{\percent} bis \SI{80}{\percent} liegt \cite{Ndiaye2024}.
 
-Die Steigungsmethode liefert mit $C_\mathrm{S} = \SI{136,2}{Ah}$ (\SI{87,3}{\percent}) einen deutlich kleineren Wert. Ursache ist die oben gezeigte Stauchung des BMS-SoC: Im Fenster \SIrange{20}{80}{\percent} ist die SoC-Steigung je Ah größer als im Mittel über den gesamten Ladevorgang. $C_\mathrm{S}$ ist daher keine absolute Kapazität, aber ein reproduzierbares Maß für Teilladungen. Für die Gesamtauswertung wird es über die vollständigen Ladevorgänge auf $C_{\Delta}$ kalibriert.
+Die Steigungsmethode liefert mit $C_\mathrm{S} = \SI{136,2}{Ah}$ (\SI{87,3}{\percent}) einen deutlich kleineren Wert. Ursache ist die oben gezeigte Stauchung des BMS-SoC: Im Fenster \SIrange{20}{80}{\percent} ist die SoC-Steigung je Ah größer als im Mittel über den gesamten Ladevorgang. $C_\mathrm{S}$ ist daher keine absolute Kapazität. Für die Gesamtauswertung wird stattdessen die Kennlinie $Q(\mathrm{SoC})$ dieses Ladevorgangs als gemeinsamer Bezug verwendet (Kennlinienmethode, Gl.~\eqref{eq:kennlinie}).
 
-Der \SI{2}{s}-Sprungwiderstand zu Ladebeginn beträgt \SI{50,8}{m\ohm} für das Pack bzw.\ \SI{1,06}{m\ohm} je Zelle (bei \SI{36}{\celsius} und \SI{5}{\percent} SoC). Er dient als Ausgangswert für den Vergleich der Ladevorgänge untereinander, wobei Temperatur und SoC beim Sprung berücksichtigt werden müssen.
+Der \SI{2}{s}-Sprungwiderstand zu Ladebeginn beträgt \SI{54,4}{m\ohm} für das Pack bzw.\ \SI{1,13}{m\ohm} je Zelle (bei \SI{36}{\celsius} und \SI{5}{\percent} SoC). Er dient als Ausgangswert für den Vergleich der Ladevorgänge untereinander, wobei Temperatur und SoC beim Sprung berücksichtigt werden müssen.
 
 \subsection{Zwischenfazit}
 \begin{itemize}

@@ -8,7 +8,7 @@ Task runner. Usage: .\tasks.ps1 <task>
   test-e2e   end-to-end tests of the command line
   audit      scan dependencies for known vulnerabilities
   check      everything CI would run: lint, typecheck, test, test-e2e, audit
-  analyze    run the evaluation on the course data (figures, tables, results)
+  analyze    run the evaluation on the course data: separation, example session, comparison
   report     build report/main.pdf
 #>
 param([Parameter(Mandatory = $true)][string]$Task)
@@ -49,6 +49,7 @@ try {
         'analyze' {
             Invoke-Step $Python @('-m', 'charging_analysis', 'separation')
             Invoke-Step $Python @('-m', 'charging_analysis', 'session', $ExampleSession)
+            Invoke-Step $Python @('-m', 'charging_analysis', 'comparison', '--reference-session', $ExampleSession)
         }
         'report' {
             Push-Location (Join-Path $Root 'report')

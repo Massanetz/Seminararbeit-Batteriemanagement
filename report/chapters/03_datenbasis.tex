@@ -35,12 +35,12 @@ Der Ordner \texttt{ChargingMode} soll ausschließlich Ladevorgänge enthalten. D
 \begin{enumerate}
     \item \textbf{Inhalt jeder Ladedatei:} kein Ladestatus \emph{Entladen}, kein Entladestrom über \SI{15}{A} (Nebenverbraucher wie Klimatisierung ziehen bei eingestecktem Fahrzeug einige Ampere), kein SoC-Abfall über \SI{0,5}{\%}-Punkte.
     \item \textbf{Schnittgrenzen:} Beginnt jede Ladedatei am Ende einer Fahrdatei, und überlappen sich Dateien zeitlich?
-    \item \textbf{Vollständigkeit:} Steigt der SoC zwischen zwei Dateien um mehr als \SI{2}{\%}-Punkte, ohne dass eine Ladedatei dazwischen liegt, wurde eine Ladung nicht oder nur teilweise aufgezeichnet.
+    \item \textbf{Vollständigkeit:} Steigt der SoC zwischen zwei Dateien um mehr als \SI{2}{\%}-Punkte, ohne dass eine Ladedatei dazwischen liegt, wurde eine Ladung nicht oder nur teilweise aufgezeichnet. Zwischen zwei Fahrten zählt ein SoC-Anstieg nur dann als Ladung, wenn auch der BMS-Energiezähler (Signal 4805) um mindestens \SI{0,5}{kWh} steigt; andernfalls handelt es sich um eine SoC-Korrektur des BMS.
 \end{enumerate}
 
 Alle 34 Ladedateien erfüllen die Inhaltskriterien (Tabelle~\ref{tab:trennung_inhalt} im Anhang). Der größte Entladestrom beträgt \SI{-8,3}{A} und tritt nur kurzzeitig auf, der SoC fällt nie um mehr als \SI{0,4}{\%}-Punkte. Jede Ladedatei beginnt sekundengenau am Ende einer Fahrdatei, Überlappungen gibt es nicht (Tabelle~\ref{tab:trennung_zeitachse}). Die Trennung ist somit sauber.
 
-Die Ladedaten sind jedoch \emph{unvollständig}. Abbildung~\ref{fig:zeitachse} zeigt 27 SoC-Anstiege zwischen Fahrten ohne zugehörige Ladedatei; darunter sind auch kurze, schnelle Ladungen (z.\,B.\ \SI{40}{\percent} auf \SI{67}{\percent} in \SI{24}{min}), vermutlich DC-Schnellladungen. Vier Ladedateien (009, 010, 014, 015) brechen ab, bevor die Ladung endet. Drei weitere (006, 017, 032) enden kurz vor Vollladung ohne Ladeende-Status. Die 34 Ladedateien bilden also nur etwa die Hälfte der rund 65 Ladungen im Messzeitraum ab. Für Aussagen zum Ladeverhalten (Häufigkeit, Ladeart) wird deshalb zusätzlich die Zeitachse der Fahrdaten herangezogen.
+Die Ladedaten sind jedoch \emph{unvollständig}. Abbildung~\ref{fig:zeitachse} zeigt 25 Ladungen zwischen Fahrten ohne zugehörige Ladedatei, erkennbar an SoC- und Zähleranstieg. Darunter sind auch kurze, schnelle Ladungen (z.\,B.\ \SI{40}{\percent} auf \SI{67}{\percent} in \SI{24}{min} mit \SI{14,4}{kWh}), also DC-Schnellladungen. Zwei weitere SoC-Anstiege um rund \SI{2}{\%}-Punkte ohne Zähleranstieg sind SoC-Korrekturen des BMS. Vier Ladedateien (009, 010, 014, 015) brechen ab, bevor die Ladung endet. Drei weitere (006, 017, 032) enden kurz vor Vollladung ohne Ladeende-Status. Die 34 Ladedateien bilden also 34 der 59 Ladungen im Messzeitraum ab. Gemessen am Energiezähler decken sie einschließlich ihrer abgeschnittenen Teile \SI{81}{\percent} der geladenen Energie ab (Abschnitt~\ref{sec:gegenprobe}). Für Aussagen zum Ladeverhalten wird deshalb zusätzlich die Zeitachse der Fahrdaten herangezogen.
 
 \begin{table}[H]
     \centering
@@ -53,6 +53,6 @@ Die Ladedaten sind jedoch \emph{unvollständig}. Abbildung~\ref{fig:zeitachse} z
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{zeitachse_soc}
-    \caption{SoC zu Beginn und Ende aller Aufzeichnungen im Messzeitraum. Gestrichelt: SoC-Anstiege ohne bzw.\ nach abgeschnittener Ladeaufzeichnung.}
+    \caption{SoC zu Beginn und Ende aller Aufzeichnungen im Messzeitraum. Gestrichelt: SoC-Anstiege ohne Ladeaufzeichnung, nach abgeschnittener Ladeaufzeichnung bzw.\ ohne Zähleranstieg (SoC-Korrektur).}
     \label{fig:zeitachse}
 \end{figure}

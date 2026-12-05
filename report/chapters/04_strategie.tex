@@ -42,11 +42,27 @@ Die Auswertung ist in vier aufeinander aufbauende Stufen gegliedert (Abbildung~\
     \item \emph{Hub-Methode} $C_{\Delta}$ nach Gl.~\eqref{eq:kapazitaet} über den gesamten Ladevorgang;
     \item \emph{Steigungsmethode} $C_\mathrm{S}$ als Steigung der Regressionsgeraden $Q(\mathrm{SoC})$ im Fenster \SIrange{20}{80}{\percent} SoC.
 \end{itemize}
-Die Steigungsmethode ist auch auf Teilladungen anwendbar und unabhängig vom Verhalten des BMS-SoC nahe \SI{100}{\percent}. Sie setzt aber voraus, dass der BMS-SoC im Fenster proportional zur Ladung verläuft. Die SoH-Werte nach Gl.~\eqref{eq:soh} werden mit dem BMS-SoH der unmittelbar vorangehenden Fahrt verglichen.
+Die Steigungsmethode ist auch auf Teilladungen anwendbar und unabhängig vom Verhalten des BMS-SoC nahe \SI{100}{\percent}. Sie setzt aber voraus, dass der BMS-SoC im Fenster proportional zur Ladung verläuft. Für den Vergleich aller Ladevorgänge (Stufe 2) kommt deshalb eine dritte Methode hinzu:
+\begin{itemize}
+    \item \emph{Kennlinienmethode} $C_\mathrm{K}$: Jeder Ladevorgang wird auf die Ladungskennlinie $Q_\mathrm{ref}(\mathrm{SoC})$ der Bezugsladung 011 bezogen, die nahezu den gesamten SoC-Bereich abdeckt. Unter der Annahme, dass der BMS-SoC in allen Ladevorgängen derselben Kennlinie folgt, gilt
+    \begin{equation}
+        C_\mathrm{K} = \frac{Q_\mathrm{L}}{Q_\mathrm{ref}(\mathrm{SoC}_1) - Q_\mathrm{ref}(\mathrm{SoC}_0)} \cdot C_{\Delta,\mathrm{ref}}.
+        \label{eq:kennlinie}
+    \end{equation}
+\end{itemize}
+Damit hebt sich die Nichtlinearität des BMS-SoC heraus. Ladevorgänge mit unterschiedlichem SoC-Bereich werden vergleichbar, das absolute Niveau ist jedoch an $C_{\Delta,\mathrm{ref}}$ der Bezugsladung gebunden. Die SoH-Werte nach Gl.~\eqref{eq:soh} werden mit dem BMS-SoH der unmittelbar vorangehenden Fahrt verglichen.
 
-Ergänzend wird aus dem Stromsprung zu Ladebeginn (ca.\ \SI{1}{A} auf den Ladestrom innerhalb eines Abtastschritts) ein \SI{2}{s}-Sprungwiderstand berechnet:
+Ergänzend wird aus dem Stromsprung zu Ladebeginn (ca.\ \SI{1}{A} auf den Ladestrom) ein \SI{2}{s}-Sprungwiderstand berechnet:
 \begin{equation}
-    R_\mathrm{2s} = \frac{\Delta U}{\Delta I}, \qquad R_\mathrm{2s,Z} = R_\mathrm{2s} \cdot \frac{n_\mathrm{p}}{n_\mathrm{s}} = R_\mathrm{2s} \cdot \frac{2}{96}.
+    R_\mathrm{2s} = \frac{U(t_\mathrm{S} + \SI{2}{s}) - U(t_\mathrm{S}^-)}{I(t_\mathrm{S} + \SI{2}{s}) - I(t_\mathrm{S}^-)}, \qquad R_\mathrm{2s,Z} = R_\mathrm{2s} \cdot \frac{n_\mathrm{p}}{n_\mathrm{s}} = R_\mathrm{2s} \cdot \frac{2}{96}.
 \end{equation}
+Dabei ist $t_\mathrm{S}^-$ der letzte Abtastwert vor dem Sprung. Spannung und Strom werden nicht synchron abgetastet; im ersten Abtastwert nach dem Sprung hat die Spannung oft noch nicht reagiert. Deshalb wird die Antwort \SI{2}{s} nach dem Sprung ausgewertet. Es zählt nur ein Sprung, nach dem der Strom mindestens zehn Abtastwerte lang aktiv bleibt; kurze Stromspitzen zu Ladebeginn werden so übergangen. Um Ladevorgänge bei unterschiedlicher Temperatur vergleichen zu können, wird $R_\mathrm{2s,Z}$ über einen Arrhenius-Ansatz auf \SI{25}{\celsius} umgerechnet:
+\begin{equation}
+    R(T) = R_{25} \cdot \exp\!\left[\frac{E_\mathrm{A}}{R_\mathrm{m}} \left(\frac{1}{T} - \frac{1}{\SI{298,15}{K}}\right)\right].
+    \label{eq:arrhenius}
+\end{equation}
+Die Aktivierungsenergie $E_\mathrm{A}$ wird durch lineare Regression von $\ln R_\mathrm{2s,Z}$ über $1/T$ aus allen Ladevorgängen bestimmt; $R_\mathrm{m}$ ist die universelle Gaskonstante.
+
+\paragraph{Vergleich aller Ladevorgänge.} Für jeden Ladevorgang werden aus den Fahrten unmittelbar davor und danach der Kilometerstand, der BMS-SoH, der Zuwachs des BMS-Energiezählers (Signal 4805) und die Standzeit bis zur nächsten Fahrt bestimmt. Trends über dem Kilometerstand werden mit der Methode der kleinsten Quadrate geschätzt und mit ihrem Standardfehler angegeben. Ein Trend gilt als nachgewiesen, wenn er mindestens doppelt so groß ist wie sein Standardfehler.
 
 \paragraph{Umsetzung.} Die Auswertung ist als Python-Paket \texttt{charging\_analysis} umgesetzt. Der Aufruf \texttt{.\textbackslash tasks.ps1 analyze} erzeugt alle Abbildungen und Tabellen dieses Berichts direkt aus den Rohdaten. Die Berechnungsfunktionen sind durch Unit-Tests mit synthetischen Ladevorgängen bekannter Kenngrößen abgesichert.

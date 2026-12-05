@@ -2,11 +2,76 @@
 \section{Auswertung aller Ladevorgänge}
 \label{sec:gesamtauswertung}
 % -------------------------------------------------------------------
-\emph{In Bearbeitung.} In Stufe 2 der Auswertestrategie werden alle 34 Ladevorgänge mit der in Abschnitt~\ref{sec:exemplarisch} erprobten Methodik ausgewertet. Geplant sind:
-\begin{itemize}
-    \item Kenngrößentabelle aller Ladevorgänge und Einteilung nach Ladeleistung (beobachtet: ca.\ \SI{10}{kW}, \SI{13}{kW} und \SI{19}{kW} batterieseitig);
-    \item Verteilung von Start- und End-SoC sowie Standzeit bei hohem SoC nach Ladeende (aus der Zeitachse der Fahrdaten);
-    \item SoH-Schätzung je Ladevorgang (Hub- und kalibrierte Steigungsmethode) über Datum und Kilometerstand im Vergleich zum BMS-SoH, Streuung in Abhängigkeit von $\Delta\mathrm{SoC}$, Temperatur und Ladeleistung;
-    \item Sprungwiderstand über Temperatur und SoC;
-    \item Gegenprobe der geladenen Energie mit dem kumulierten BMS-Energiezähler (Signal 4805) aus den Fahrdaten.
-\end{itemize}
+In Stufe 2 werden alle 34 Ladevorgänge mit der Methodik aus Abschnitt~\ref{sec:exemplarisch} ausgewertet und untereinander verglichen. Hinzu kommen die BMS-Größen der Fahrten unmittelbar vor und nach jedem Ladevorgang: Kilometerstand, BMS-SoH und Energiezähler. Tabelle~\ref{tab:zusammenfassung} fasst die Ergebnisse zusammen, Tabelle~\ref{tab:alle_kenngroessen} im Anhang listet die Kenngrößen je Ladevorgang.
+
+\begin{table}[H]
+    \centering
+    \caption{Kenngrößen aller Ladevorgänge im Vergleich (Bezugsladung für $C_\mathrm{K}$: 011, $C_\mathrm{nenn} = \SI{156}{Ah}$)}
+    \label{tab:zusammenfassung}
+    \small
+    \input{tables/alle_zusammenfassung}
+\end{table}
+
+\subsection{Ladeverhalten}
+\label{sec:ladeverhalten}
+Die Spitzenladeleistung (95.~Perzentil der batterieseitigen Leistung) bildet drei klar getrennte Gruppen von ca.\ \SI{9,5}{kW}, \SI{13,6}{kW} und \SI{19}{kW} (Tabelle~\ref{tab:leistungsklassen}). Alle Ladevorgänge sind damit AC-Ladungen mit höchstens \SI{0,35}{C}. In der 19-kW-Klasse liegt die hohe Leistung im Mittel nur in knapp der Hälfte der aktiven Ladezeit an. Danach regelt das Ladegerät stufenweise herunter, ohne dass die Batterietemperatur steigt. Die mittlere Ladeleistung unterscheidet sich zwischen den Klassen deshalb nur wenig (\SIrange{9,1}{11,3}{kW}). Über den Ladevorgang erwärmt sich die Batterie im Mittel nur um \SIrange{1}{3}{K}, die höchste gemessene Temperatur beträgt \SI{36,4}{\celsius}.
+
+\begin{table}[H]
+    \centering
+    \caption{Ladeverhalten nach Klasse der Spitzenladeleistung ($n$: Anzahl, $\tilde{P}_\mathrm{max}$: Median der Spitzenladeleistung, $\bar{P}_\mathrm{L}$: mittlere Ladeleistung, $\overline{\Delta T}$: mittlere Erwärmung $T_\mathrm{max} - T_0$, $\overline{\mathrm{SoC}}_0$: mittlerer SoC zu Ladebeginn)}
+    \label{tab:leistungsklassen}
+    \small
+    \input{tables/alle_leistungsklassen}
+\end{table}
+
+Alterungsrelevant ist vor allem der SoC-Bereich (Abbildung~\ref{fig:ladeverhalten}). 29 der 34 Ladevorgänge enden bei mindestens \SI{99}{\percent} SoC, nur drei beginnen unter \SI{20}{\percent}. Im Mittel wird bei rund \SI{54}{\percent} SoC nachgeladen. Nach einer Vollladung steht das Fahrzeug im Median \SI{12,8}{h} bis zur nächsten Fahrt, im Extremfall \SI{66}{h}. Allein die Standzeiten nach den aufgezeichneten Vollladungen machen \SI{26}{\percent} des Messzeitraums aus. Die 25 nicht aufgezeichneten Ladungen sind überwiegend weitere Vollladungen ab \SIrange{80}{95}{\percent} SoC (Abbildung~\ref{fig:zeitachse}). Der tatsächliche Zeitanteil bei hohem SoC liegt daher deutlich höher.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\textwidth]{alle_ladeverhalten}
+    \caption{SoC-Bereich jedes Ladevorgangs nach Klasse der Spitzenladeleistung (oben) und Standzeit vom Ende der Ladeaufzeichnung bis zur nächsten Fahrt (unten)}
+    \label{fig:ladeverhalten}
+\end{figure}
+
+\subsection{Kapazität und SoH}
+\label{sec:soh_alle}
+Abbildung~\ref{fig:kapazitaet_methoden} vergleicht die drei Kapazitätsschätzungen über dem SoC zu Ladebeginn. Die Hub-Methode $C_{\Delta}$ hängt stark vom Start-SoC ab: Ladevorgänge ab \SI{70}{\percent} SoC ergeben \SIrange{156}{165}{Ah}, also scheinbar mehr als die Nennkapazität. Ursache ist die in Abschnitt~\ref{sec:exemplarisch} gezeigte Stauchung des BMS-SoC nahe \SI{100}{\percent}: Im oberen SoC-Bereich entspricht ein Prozentpunkt mehr Ladung als im Mittel. Die Steigungsmethode $C_\mathrm{S}$ streut weniger. Sie liegt aber im Mittel bei nur \SI{136}{Ah} und ist nur für 22 Ladevorgänge anwendbar, die das Fenster \SIrange{20}{80}{\percent} ausreichend abdecken.
+
+Die Kennlinienmethode $C_\mathrm{K}$ (Gl.~\eqref{eq:kennlinie}) bezieht jeden Ladevorgang auf die Ladungskennlinie $Q(\mathrm{SoC})$ der Bezugsladung 011 und gleicht so die Nichtlinearität des BMS-SoC aus. Die Abhängigkeit vom Start-SoC verschwindet: Die Korrelation mit dem Start-SoC sinkt von 0,81 ($C_{\Delta}$) auf $-0{,}07$, die Standardabweichung von \SI{8,4}{Ah} auf \SI{3,0}{Ah}. Es bleibt eine Gruppe mit Start-SoC zwischen \SI{55}{\percent} und \SI{62}{\percent} und rund \SI{4}{Ah} kleinerem $C_\mathrm{K}$. Sie fällt mit dem Knick der OCV-Kennlinie bei \SIrange{58}{60}{\percent} zusammen. Vermutlich weicht dort der SoC-Verlauf des BMS lokal von dem der Bezugsladung ab.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\textwidth]{alle_kapazitaet_methoden}
+    \caption{Kapazität je Ladevorgang nach Hub-, Steigungs- und Kennlinienmethode über dem SoC zu Ladebeginn; gestrichelt: mittlerer BMS-SoH bezogen auf $C_\mathrm{nenn}$}
+    \label{fig:kapazitaet_methoden}
+\end{figure}
+
+Mit der Kennlinienmethode ergibt sich ein mittlerer SoH von $\mathrm{SoH}_\mathrm{K} = \SI{92,8}{\percent} \pm \SI{1,9}{\%}$-Punkte. Der BMS-SoH sinkt im selben Zeitraum von \SI{93,62}{\percent} auf \SI{93,16}{\percent}, im Mittel liegt er bei \SI{93,4}{\percent}. Beide Werte stimmen damit im Mittel auf \SI{0,6}{\%}-Punkte überein. Für den einzelnen Ladevorgang ist die Streuung von \SI{1,9}{\%}-Punkten aber viermal so groß wie die Änderung des BMS-SoH über den gesamten Messzeitraum.
+
+Abbildung~\ref{fig:soh_verlauf} zeigt den SoH über dem Kilometerstand. Die Ausgleichsgerade fällt um \SI{0,14}{\%}-Punkte je \SI{1000}{km}, bei einem Standardfehler von \SI{0,20}{\%}-Punkten. Der Trend ist also nicht signifikant von null verschieden. Der BMS-SoH fällt mit \SI{0,077}{\%}-Punkten je \SI{1000}{km} und damit im Rahmen dieser Unsicherheit. Bei gleicher Ladehäufigkeit und Streuung wären etwa \SI{16000}{km} Messstrecke nötig, um eine Alterung dieser Größe aus den Ladevorgängen nachzuweisen ($2\sigma$), also rund das Dreifache des Messzeitraums.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\textwidth]{alle_soh_verlauf}
+    \caption{SoH je Ladevorgang (Kennlinienmethode) mit Ausgleichsgerade und BMS-SoH aus den Fahrdaten über dem Kilometerstand}
+    \label{fig:soh_verlauf}
+\end{figure}
+
+\paragraph{Einordnung in den Lebenszyklus.} Die Alterung über den Lebenszyklus lässt sich aus einem Messfenster von \SI{2,5}{Monaten} nicht direkt messen. Sie kann aber über zwei Ankerpunkte abgeschätzt werden: den Neuzustand ($\mathrm{SoH} = \SI{100}{\percent}$ bei \SI{0}{km}, angenommen) und den gemessenen Zustand ($\mathrm{SoH}_\mathrm{K} = \SI{92,8}{\percent}$ bei im Mittel \num{93200}\,km). Daraus folgt ein mittlerer Kapazitätsverlust von \SI{0,078}{\%}-Punkten je \SI{1000}{km}. Mit dem BMS-SoH ergeben sich \SI{0,071}{\%}-Punkte je \SI{1000}{km}. Beide Werte entsprechen der Rate, mit der der BMS-SoH im Messzeitraum sinkt. Der Energiezähler weist zu Beginn des Messzeitraums \SI{16041}{kWh} geladene Energie aus, das sind bei \SI{52,8}{kWh} je Vollladung rund 300 äquivalente Vollzyklen. Bei unveränderter Rate würde die Batterie \SI{80}{\percent} SoH erst nach etwa \SIrange{260000}{280000}{km} erreichen. Diese lineare Fortschreibung ist eine grobe Abschätzung: Der Kapazitätsverlust verläuft in der Regel nicht linear, und der BMS-SoH sinkt so gleichmäßig, dass er eher modellbasiert fortgeschrieben als gemessen sein dürfte.
+
+\subsection{Innenwiderstand}
+\label{sec:widerstand_alle}
+Der \SI{2}{s}-Sprungwiderstand je Zelle liegt zwischen \SI{0,86}{m\ohm} und \SI{1,62}{m\ohm} (Abbildung~\ref{fig:widerstand}, links). Er steigt mit sinkender Batterietemperatur zu Ladebeginn und folgt näherungsweise einem Arrhenius-Ansatz (Gl.~\eqref{eq:arrhenius}) mit einer Aktivierungsenergie von \SI{16,9}{kJ/mol}. Die Temperatur erklärt knapp die Hälfte der Streuung (Bestimmtheitsmaß 0,47). Ein signifikanter Einfluss des SoC ist nicht erkennbar. Auf \SI{25}{\celsius} umgerechnet ergibt sich $R_\mathrm{2s,Z} = \SI{1,14}{m\ohm} \pm \SI{0,11}{m\ohm}$, ohne signifikanten Anstieg über den Messzeitraum ($(0{,}008 \pm 0{,}012)$\,m$\Omega$ je \SI{1000}{km}). Auch der Innenwiderstand zeigt somit keine messbare Alterung im Messfenster.
+
+\begin{figure}[tbp]
+    \centering
+    \includegraphics[width=\textwidth]{alle_widerstand}
+    \caption{Sprungwiderstand je Zelle über der Batterietemperatur zu Ladebeginn mit Arrhenius-Ausgleichskurve (links) und auf \SI{25}{\celsius} umgerechnet über dem Kilometerstand (rechts)}
+    \label{fig:widerstand}
+\end{figure}
+
+\subsection{Gegenprobe mit dem BMS-Energiezähler und SoC-Verhalten}
+\label{sec:gegenprobe}
+Der Energiezähler (Signal 4805) steigt bei jeder Ladung, auch bei den nicht aufgezeichneten DC-Ladungen. Für die 30 vollständig aufgezeichneten Ladevorgänge beträgt das Verhältnis aus Zählerzuwachs und integrierter Ladeenergie $0{,}938 \pm 0{,}014$. Die geringe Streuung bestätigt die Integration von Strom und Spannung. Der konstante Versatz von rund \SI{6}{\percent} deutet auf einen anderen Messpunkt oder eine andere Definition des Zählers hin; die Ursache ist aus den Daten nicht bestimmbar. Bei den vier abgeschnittenen Aufzeichnungen liegt das Verhältnis bei 1,2 bis 1,7, weil der Zähler auch den nicht aufgezeichneten Rest der Ladung erfasst. Insgesamt entfallen \SI{81}{\percent} des Zählerzuwachses im Messzeitraum auf die aufgezeichneten Ladevorgänge, einschließlich ihrer abgeschnittenen Teile. Die übrigen rund \SI{19}{\percent} stammen aus den 25 nicht aufgezeichneten Ladungen.
+
+Zwischen Ladeende und nächster Fahrt sinkt der BMS-SoC im Mittel um \SI{0,79}{\%}-Punkte, unabhängig von der Standzeit (bis \SI{66}{h}). Selbstentladung oder Ruheverbrauch scheiden damit als Ursache aus. Wahrscheinlicher korrigiert das BMS nach dem Laden den SoC anhand der relaxierten Spannung. Das passt zu dem nahe \SI{100}{\percent} gestauchten BMS-SoC. Zwei SoC-Anstiege um rund \SI{2}{\%}-Punkte zwischen Fahrten ohne Zählerzuwachs sind ebenfalls solche Korrekturen und keine Ladungen (Abschnitt~\ref{sec:trennung}).

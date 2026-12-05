@@ -1,3 +1,5 @@
+import math
+
 import pandas as pd
 import pytest
 
@@ -68,6 +70,7 @@ def recording(
     end: str,
     start_percent: float,
     end_percent: float,
+    counter_kilowatt_hours: float = math.nan,
 ) -> RecordingSummary:
     return RecordingSummary(
         kind=kind,
@@ -76,6 +79,8 @@ def recording(
         end_time=pd.Timestamp(end),
         start_state_of_charge_percent=start_percent,
         end_state_of_charge_percent=end_percent,
+        start_charge_total_kilowatt_hours=counter_kilowatt_hours,
+        end_charge_total_kilowatt_hours=counter_kilowatt_hours,
     )
 
 
@@ -185,3 +190,37 @@ def test_small_state_of_charge_rise_is_not_a_gap() -> None:
         ),
     ]
     assert check_timeline(recordings).gaps == ()
+
+
+@pytest.mark.parametrize(
+    ("counter_after", "expected"),
+    [
+        pytest.param(16000.0, TimelineGapKind.STATE_OF_CHARGE_CORRECTION, id="counter unchanged"),
+        pytest.param(16012.0, TimelineGapKind.UNRECORDED_CHARGING, id="counter rose"),
+    ],
+)
+def test_state_of_charge_rise_needs_counter_rise_to_be_a_charge(
+    counter_after: float, expected: TimelineGapKind
+) -> None:
+    driving = RecordingKind.DRIVING
+    recordings = [
+        recording(
+            kind=driving,
+            recording_id="1",
+            start="2026-06-01 08:00",
+            end="2026-06-01 09:00",
+            start_percent=90,
+            end_percent=50,
+            counter_kilowatt_hours=16000.0,
+        ),
+        recording(
+            kind=driving,
+            recording_id="2",
+            start="2026-06-01 12:00",
+            end="2026-06-01 13:00",
+            start_percent=53,
+            end_percent=45,
+            counter_kilowatt_hours=counter_after,
+        ),
+    ]
+    assert [gap.kind for gap in check_timeline(recordings).gaps] == [expected]

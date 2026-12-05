@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 import numpy as np
 import pandas as pd
 from matplotlib.axes import Axes
 from matplotlib.dates import DateFormatter
 from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
 
 from charging_analysis.metrics import SECONDS_PER_HOUR, values_at
 from charging_analysis.model import (
@@ -28,6 +31,12 @@ from charging_analysis.reference_cell import (
     mean_open_circuit_voltage,
 )
 from charging_analysis.separation import TimelineGap, TimelineGapKind
+from charging_analysis.session_comparison import (
+    KELVIN_AT_ZERO_CELSIUS,
+    ChargingPowerClass,
+    SessionComparison,
+    SessionComparisonResult,
+)
 
 # Categorical slots 1-3 of the validated reference palette (all-pairs safe).
 SERIES_BLUE = "#257de0"
@@ -40,6 +49,7 @@ GRID_GRAY = "#e6e6e6"
 PHASE_SHADE = "#f2f2f2"
 
 LINE_WIDTH = 1.6
+MARKER_SIZE = 5.0
 PAGE_WIDTH_INCHES = 6.3
 MILLIOHMS_PER_OHM = 1000.0
 
@@ -276,6 +286,7 @@ def plot_recording_timeline(
             SERIES_AQUA,
             "Ladeaufzeichnung abgeschnitten",
         ),
+        TimelineGapKind.STATE_OF_CHARGE_CORRECTION: (TEXT_PRIMARY, "SoC-Korrektur ohne Ladung"),
     }
     for gap in gaps:
         color, label = style_by_gap[gap.kind]
@@ -295,6 +306,225 @@ def plot_recording_timeline(
     date_format = DateFormatter("%d.%m.")  # type: ignore[no-untyped-call]
     axis.xaxis.set_major_formatter(date_format)
     style_axis(axis)
+    return figure
+
+
+def plot_capacity_methods(
+    comparisons: Sequence[SessionComparison], battery: BatterySpecification
+) -> Figure:
+    """Capacity of every session by the three methods over the start SoC."""
+    figure = Figure(figsize=(PAGE_WIDTH_INCHES, 3.2), layout="constrained")
+    axis = figure.subplots()
+    start = np.array([item.metrics.start_state_of_charge_percent for item in comparisons])
+    methods = (
+        (
+            [item.metrics.capacity_ampere_hours for item in comparisons],
+            SERIES_ORANGE,
+            "o",
+            r"Hub-Methode $C_{\Delta}$",
+        ),
+        (
+            [item.metrics.capacity_from_slope_ampere_hours for item in comparisons],
+            SERIES_AQUA,
+            "s",
+            r"Steigungsmethode $C_\mathrm{S}$",
+        ),
+        (
+            [item.capacity_from_reference_curve_ampere_hours for item in comparisons],
+            SERIES_BLUE,
+            "D",
+            r"Kennlinienmethode $C_\mathrm{K}$",
+        ),
+    )
+    for capacities, color, marker, label in methods:
+        axis.plot(
+            start,
+            capacities,
+            linestyle="none",
+            marker=marker,
+            markersize=MARKER_SIZE,
+            color=color,
+            markeredgecolor="white",
+            markeredgewidth=0.6,
+            label=label,
+        )
+    bms_capacity = (
+        float(np.nanmean([item.context.bms_state_of_health_percent for item in comparisons]))
+        / 100.0
+        * battery.nominal_capacity_ampere_hours
+    )
+    axis.axhline(bms_capacity, color=REFERENCE_GRAY, linewidth=1.0, linestyle="--")
+    axis.text(
+        1.0,
+        bms_capacity,
+        r"$\mathrm{SoH}_\mathrm{BMS} \cdot C_\mathrm{nenn}$",
+        transform=axis.get_yaxis_transform(),
+        ha="right",
+        va="bottom",
+        color=TEXT_SECONDARY,
+        fontsize=8,
+    )
+    axis.set_xlabel(r"SoC zu Ladebeginn $\mathrm{SoC}_0$ in %")
+    axis.set_ylabel("Kapazität in Ah")
+    axis.set_xlim(0, 100)
+    axis.legend(loc="lower left", bbox_to_anchor=(0, 1.0), frameon=False, fontsize=8, ncols=3)
+    style_axis(axis)
+    return figure
+
+
+def plot_state_of_health_over_odometer(
+    comparison: SessionComparisonResult, recordings: Sequence[RecordingSummary]
+) -> Figure:
+    """SoH of every session (reference-curve method) with its trend and the BMS SoH."""
+    figure = Figure(figsize=(PAGE_WIDTH_INCHES, 3.0), layout="constrained")
+    axis = figure.subplots()
+    drives = sorted(
+        (item for item in recordings if item.kind is RecordingKind.DRIVING),
+        key=lambda item: item.start_time,
+    )
+    axis.plot(
+        [item.start_odometer_kilometers for item in drives],
+        [item.state_of_health_percent for item in drives],
+        color=SERIES_ORANGE,
+        linewidth=LINE_WIDTH,
+        drawstyle="steps-post",
+        label=r"$\mathrm{SoH}_\mathrm{BMS}$ (Fahrdaten)",
+    )
+    odometer = np.array([item.context.odometer_kilometers for item in comparison.sessions])
+    state_of_health = np.array(
+        [item.state_of_health_from_reference_curve_percent for item in comparison.sessions]
+    )
+    axis.plot(
+        odometer,
+        state_of_health,
+        linestyle="none",
+        marker="D",
+        markersize=MARKER_SIZE,
+        color=SERIES_BLUE,
+        markeredgecolor="white",
+        markeredgewidth=0.6,
+        label=r"$\mathrm{SoH}_\mathrm{K}$ je Ladevorgang",
+    )
+    trend = comparison.state_of_health_trend_per_kilometer
+    trend_odometer = np.array([np.nanmin(odometer), np.nanmax(odometer)])
+    axis.plot(
+        trend_odometer,
+        trend.value_at(trend_odometer),
+        color=SERIES_BLUE,
+        linewidth=1.0,
+        linestyle="--",
+        label=r"Ausgleichsgerade $\mathrm{SoH}_\mathrm{K}$",
+    )
+    axis.set_xlabel("Kilometerstand in km")
+    axis.set_ylabel("SoH in %")
+    axis.legend(loc="lower left", bbox_to_anchor=(0, 1.0), frameon=False, fontsize=8, ncols=3)
+    style_axis(axis)
+    return figure
+
+
+def plot_step_resistance(comparison: SessionComparisonResult) -> Figure:
+    """Cell step resistance over the start temperature with the Arrhenius fit (left)
+    and corrected to 25 °C over the odometer (right)."""
+    figure = Figure(figsize=(PAGE_WIDTH_INCHES, 2.8), layout="constrained")
+    left, right = figure.subplots(1, 2, sharey=True)
+    temperature = np.array([item.metrics.start_temperature_celsius for item in comparison.sessions])
+    resistance = np.array([item.cell_step_resistance_milliohms for item in comparison.sessions])
+    left.plot(
+        temperature,
+        resistance,
+        linestyle="none",
+        marker="o",
+        markersize=MARKER_SIZE,
+        color=SERIES_BLUE,
+        markeredgecolor="white",
+        markeredgewidth=0.6,
+    )
+    fit = comparison.resistance_temperature_fit
+    fit_temperature = np.linspace(np.nanmin(temperature), np.nanmax(temperature), 50)
+    fit_resistance = np.exp(fit.value_at(1.0 / (fit_temperature + KELVIN_AT_ZERO_CELSIUS)))
+    left.plot(fit_temperature, fit_resistance, color=REFERENCE_GRAY, linewidth=1.0)
+    left.set_xlabel(r"$T_\mathrm{Batt}$ zu Ladebeginn in °C")
+    left.set_ylabel(r"$R_\mathrm{2s,Z}$ in mΩ")
+    odometer = np.array([item.context.odometer_kilometers for item in comparison.sessions])
+    corrected = np.array(
+        [
+            item.cell_step_resistance_at_reference_temperature_milliohms
+            for item in comparison.sessions
+        ]
+    )
+    right.plot(
+        odometer,
+        corrected,
+        linestyle="none",
+        marker="o",
+        markersize=MARKER_SIZE,
+        color=SERIES_BLUE,
+        markeredgecolor="white",
+        markeredgewidth=0.6,
+    )
+    trend = comparison.resistance_trend_per_kilometer
+    trend_odometer = np.array([np.nanmin(odometer), np.nanmax(odometer)])
+    right.plot(
+        trend_odometer,
+        trend.value_at(trend_odometer),
+        color=REFERENCE_GRAY,
+        linewidth=1.0,
+        linestyle="--",
+    )
+    right.set_xlabel("Kilometerstand in km")
+    right.set_title(r"auf 25 °C umgerechnet", fontsize=8, color=TEXT_SECONDARY)
+    for axis in (left, right):
+        style_axis(axis)
+    return figure
+
+
+def plot_charging_behaviour(comparisons: Sequence[SessionComparison]) -> Figure:
+    """SoC range of every session by power class (top) and parking time until the next drive."""
+    figure = Figure(figsize=(PAGE_WIDTH_INCHES, 4.0), layout="constrained")
+    upper, lower = figure.subplots(2, 1, sharex=True, height_ratios=[3, 2])
+    color_by_class = {
+        ChargingPowerClass.LOW: SERIES_AQUA,
+        ChargingPowerClass.MEDIUM: SERIES_BLUE,
+        ChargingPowerClass.HIGH: SERIES_ORANGE,
+    }
+    handle_by_class: dict[ChargingPowerClass, Line2D] = {}
+    for item in comparisons:
+        start = pd.Timestamp(item.metrics.start_time).to_numpy()
+        (line,) = upper.plot(
+            [start, start],
+            [item.metrics.start_state_of_charge_percent, item.metrics.end_state_of_charge_percent],
+            color=color_by_class[item.power_class],
+            linewidth=3.0,
+            solid_capstyle="round",
+        )
+        handle_by_class.setdefault(item.power_class, line)
+    upper.set_ylabel("SoC in %")
+    upper.set_ylim(0, 105)
+    present = [power_class for power_class in ChargingPowerClass if power_class in handle_by_class]
+    upper.legend(
+        [handle_by_class[power_class] for power_class in present],
+        [power_class.value for power_class in present],
+        loc="lower left",
+        bbox_to_anchor=(0, 1.0),
+        frameon=False,
+        fontsize=8,
+        ncols=3,
+        title="Spitzenladeleistung (batterieseitig)",
+        title_fontsize=8,
+        alignment="left",
+    )
+    lower.bar(
+        pd.to_datetime([item.metrics.start_time for item in comparisons]).to_numpy(),
+        [item.context.parking_hours_until_next_drive for item in comparisons],
+        width=0.6,
+        color=REFERENCE_GRAY,
+    )
+    lower.set_ylabel("Standzeit bis zur\nnächsten Fahrt in h")
+    # matplotlib.dates ships without type annotations.
+    date_format = DateFormatter("%d.%m.")  # type: ignore[no-untyped-call]
+    lower.xaxis.set_major_formatter(date_format)
+    for axis in (upper, lower):
+        style_axis(axis)
     return figure
 
 

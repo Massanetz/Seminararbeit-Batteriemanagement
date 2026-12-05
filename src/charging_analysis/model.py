@@ -90,8 +90,10 @@ class SessionMetrics:
     charge_ampere_hours: float
     energy_kilowatt_hours: float
     mean_charging_power_kilowatts: float
+    peak_charging_power_kilowatts: float
     maximum_current_amperes: float
     maximum_c_rate_per_hour: float
+    start_temperature_celsius: float
     minimum_temperature_celsius: float
     maximum_temperature_celsius: float
     maximum_voltage_volts: float

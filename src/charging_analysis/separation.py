@@ -25,6 +25,9 @@ MAXIMUM_AUXILIARY_DISCHARGE_AMPERES = 15.0
 MAXIMUM_STATE_OF_CHARGE_DROP_PERCENT = 0.5
 # Below this rise a SoC jump between recordings can be BMS recalibration after rest.
 MINIMUM_UNRECORDED_CHARGE_RISE_PERCENT = 2.0
+# The BMS charge energy counter (signal 4805) rises with every charge, AC or DC;
+# a SoC rise without a counter rise is a SoC correction of the BMS, not a charge.
+MINIMUM_CHARGE_COUNTER_RISE_KILOWATT_HOURS = 0.5
 BOUNDARY_TOLERANCE = pd.Timedelta(seconds=2)
 
 
@@ -54,11 +57,16 @@ class TimelineGapKind(Enum):
 
     UNRECORDED_CHARGING = "unrecorded_charging"
     TRUNCATED_CHARGING_RECORDING = "truncated_charging_recording"
+    STATE_OF_CHARGE_CORRECTION = "state_of_charge_correction"
 
 
 @dataclass(frozen=True)
 class TimelineGap:
-    """A SoC rise between the end of one recording and the start of the next."""
+    """A SoC rise between the end of one recording and the start of the next.
+
+    The counter rise is NaN when the earlier recording is a charging recording,
+    which carries no BMS counters.
+    """
 
     kind: TimelineGapKind
     previous_recording_id: str
@@ -67,6 +75,7 @@ class TimelineGap:
     gap_end: pd.Timestamp
     state_of_charge_before_percent: float
     state_of_charge_after_percent: float
+    counter_rise_kilowatt_hours: float
 
 
 @dataclass(frozen=True)
@@ -144,17 +153,25 @@ def unexplained_state_of_charge_rise(
     rise = following.start_state_of_charge_percent - previous.end_state_of_charge_percent
     if following.kind is not RecordingKind.DRIVING or rise < MINIMUM_UNRECORDED_CHARGE_RISE_PERCENT:
         return None
-    kind = (
-        TimelineGapKind.TRUNCATED_CHARGING_RECORDING
-        if previous.kind is RecordingKind.CHARGING
-        else TimelineGapKind.UNRECORDED_CHARGING
+    counter_rise = (
+        following.start_charge_total_kilowatt_hours - previous.end_charge_total_kilowatt_hours
     )
     return TimelineGap(
-        kind=kind,
+        kind=classify_gap(previous, counter_rise),
         previous_recording_id=previous.recording_id,
         next_recording_id=following.recording_id,
         gap_start=previous.end_time,
         gap_end=following.start_time,
         state_of_charge_before_percent=previous.end_state_of_charge_percent,
         state_of_charge_after_percent=following.start_state_of_charge_percent,
+        counter_rise_kilowatt_hours=counter_rise,
     )
+
+
+def classify_gap(previous: RecordingSummary, counter_rise_kilowatt_hours: float) -> TimelineGapKind:
+    """Kind of a SoC rise before a drive; an unknown (NaN) counter rise counts as charging."""
+    if previous.kind is RecordingKind.CHARGING:
+        return TimelineGapKind.TRUNCATED_CHARGING_RECORDING
+    if counter_rise_kilowatt_hours < MINIMUM_CHARGE_COUNTER_RISE_KILOWATT_HOURS:
+        return TimelineGapKind.STATE_OF_CHARGE_CORRECTION
+    return TimelineGapKind.UNRECORDED_CHARGING

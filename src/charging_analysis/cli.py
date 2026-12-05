@@ -28,6 +28,8 @@ from charging_analysis.result_repository import ResultRepository, ResultReposito
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATA_ROOT = PROJECT_ROOT.parent
 REFERENCE_CELL_FILE = Path("Messdaten") / "LG78_Z01_Checkup_4.txt"
+# The session with the widest SoC range (4.9 % to 100 %) defines the SoC characteristic.
+DEFAULT_REFERENCE_SESSION = "011"
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
 
@@ -75,6 +77,14 @@ def parse_arguments(arguments: Sequence[str] | None) -> argparse.Namespace:
     commands.add_parser("separation", help="check that ChargingMode holds charging only")
     session_parser = commands.add_parser("session", help="evaluate one charging session")
     session_parser.add_argument("session_id", help="three-digit number of the session, e.g. 011")
+    comparison_parser = commands.add_parser(
+        "comparison", help="compare all charging sessions (capacity, SoH, resistance, behaviour)"
+    )
+    comparison_parser.add_argument(
+        "--reference-session",
+        default=DEFAULT_REFERENCE_SESSION,
+        help="nearly full charging session whose charge over SoC is the common scale",
+    )
     return parser.parse_args(arguments)
 
 
@@ -112,5 +122,8 @@ def run_command(service: ChargingAnalysisService, parsed: argparse.Namespace) ->
             "charging_only": sum(check.is_charging_only for check in separation.content_checks),
             "timeline_gaps": len(separation.timeline.gaps),
         }
+    if parsed.command == "comparison":
+        comparison = service.publish_session_comparison(parsed.reference_session)
+        return dataclasses.asdict(comparison)
     session = service.publish_session_analysis(parsed.session_id)
     return dataclasses.asdict(session)

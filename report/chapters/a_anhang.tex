@@ -6,5 +6,18 @@
     \caption{Inhaltsprüfung der Ladeaufzeichnungen ($I_\mathrm{min}$: kleinster Strom, $Q_\mathrm{ent}$: entnommene Ladung, Ladestatus-Codes siehe Abschnitt~\ref{sec:datenbasis})}
     \label{tab:trennung_inhalt}
     \footnotesize
+    \setlength{\tabcolsep}{4pt}
     \input{tables/trennung_inhalt}
+\end{table}
+
+% -------------------------------------------------------------------
+\section{Kenngrößen aller Ladevorgänge}
+% -------------------------------------------------------------------
+\begin{table}[H]
+    \centering
+    \caption{Kenngrößen je Ladevorgang. km: Kilometerstand der vorangehenden Fahrt; $P_\mathrm{max}$: Spitzenladeleistung in kW; $T_0$: Batterietemperatur zu Ladebeginn in \textdegree C; Kapazitäten in Ah; SoH in \%; $R_\mathrm{2s,Z}$ in m$\Omega$; vollst.: kein SoC-Anstieg nach Ende der Aufzeichnung}
+    \label{tab:alle_kenngroessen}
+    \scriptsize
+    \setlength{\tabcolsep}{3pt}
+    \resizebox{\textwidth}{!}{\input{tables/alle_kenngroessen}}
 \end{table}
